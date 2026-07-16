@@ -1,0 +1,49 @@
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy.orm import Session
+
+from src.config.database import get_db
+from src.schemas.pago_schema import CrearPagoRequest, PagoResponse, SuscripcionResponse
+from src.services.pago_service import PagoService
+
+router = APIRouter(prefix="/pagos", tags=["Pagos"])
+
+@router.post("/crear", response_model=PagoResponse)
+def crear_pago(req: CrearPagoRequest, db: Session = Depends(get_db)):
+    return PagoService(db).crear_pago(
+        req.alumno_email, req.concepto, req.monto, req.metodo
+    )
+
+@router.get("/alumno/{email}")
+def pagos_alumno(email: str, db: Session = Depends(get_db)):
+    pagos = PagoService(db).pagos_por_email(email)
+    return {"email": email, "total": len(pagos), "pagos": pagos}
+
+@router.get("/suscripcion/{email}")
+def verificar_suscripcion(email: str, db: Session = Depends(get_db)):
+    return PagoService(db).verificar_suscripcion(email)
+
+@router.post("/webhook")
+async def webhook(request: Request, db: Session = Depends(get_db)):
+    data = await request.json()
+    print(f"📩 Webhook: {data}")
+    if data.get("type") == "payment":
+        payment_id = data.get("data", {}).get("id")
+        if payment_id:
+            PagoService(db).procesar_webhook(str(payment_id))
+    return {"status": "ok"}
+
+@router.get("/resultado")
+def resultado(estado: str, id: int, db: Session = Depends(get_db)):
+    pago = PagoService(db).obtener_pago(id)
+    return {
+        "mensaje":  f"Pago {estado}",
+        "pago_id":  pago.id,
+        "concepto": pago.concepto,
+        "monto":    pago.monto,
+        "estado":   pago.estado,
+        "url_pago": pago.url_pago,
+    }
+
+@router.get("/{pago_id}", response_model=PagoResponse)
+def obtener_pago(pago_id: int, db: Session = Depends(get_db)):
+    return PagoService(db).obtener_pago(pago_id)
