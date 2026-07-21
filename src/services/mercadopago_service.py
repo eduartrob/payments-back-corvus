@@ -36,7 +36,7 @@ class MercadoPagoService:
                 "pending": f"{self.base_url}/pagos/resultado?estado=pendiente&id={pago_id}",
             },
             "notification_url":  f"{self.base_url}/pagos/webhook",
-            "auto_return":        "approved",
+            #"auto_return":        "approved",
             "external_reference": str(pago_id),
         }
 
