@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
+from datetime import datetime
 
 from src.config.database import get_db
 from src.schemas.pago_schema import CrearPagoRequest, PagoResponse, SuscripcionResponse
 from src.services.pago_service import PagoService
+from src.models.pago import Suscripcion
 
 router = APIRouter(prefix="/pagos", tags=["Pagos"])
 
@@ -42,6 +44,23 @@ def resultado(estado: str, id: int, db: Session = Depends(get_db)):
         "monto":    pago.monto,
         "estado":   pago.estado,
         "url_pago": pago.url_pago,
+    }
+
+@router.post("/suscripciones/verificar-vencimientos")
+def verificar_vencimientos(db: Session = Depends(get_db)):
+    """Desactiva suscripciones vencidas."""
+    subs_vencidas = db.query(Suscripcion).filter(
+        Suscripcion.estado == "activa",
+        Suscripcion.fecha_fin < datetime.now()
+    ).all()
+
+    for sub in subs_vencidas:
+        sub.estado = "vencida"
+
+    db.commit()
+    return {
+        "vencidas": len(subs_vencidas),
+        "mensaje": f"{len(subs_vencidas)} suscripciones desactivadas"
     }
 
 @router.get("/{pago_id}", response_model=PagoResponse)
