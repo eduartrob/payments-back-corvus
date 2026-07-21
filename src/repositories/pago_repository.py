@@ -61,10 +61,17 @@ class SuscripcionRepository:
         self.db = db
 
     def obtener_activa(self, email: str) -> Suscripcion:
-        return self.db.query(Suscripcion).filter(
+        from datetime import datetime
+        sub = self.db.query(Suscripcion).filter(
             Suscripcion.alumno_email == email,
             Suscripcion.estado       == "activa"
         ).first()
+        if sub:
+            if sub.fecha_fin and sub.fecha_fin < datetime.now():
+                sub.estado = "expirada"
+                self.db.commit()
+                return None
+        return sub
 
     def cancelar_anteriores(self, email: str):
         subs = self.db.query(Suscripcion).filter(
