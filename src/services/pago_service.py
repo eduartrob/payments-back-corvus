@@ -100,6 +100,9 @@ class PagoService:
             "vence":  sub.fecha_fin if sub else None,
         }
 
+    def verificar_suscripciones_batch(self, emails: list[str]) -> dict[str, bool]:
+        return self.sub_repo.obtener_activas_batch(emails)
+
     def _activar_suscripcion(self, pago):
         self.sub_repo.cancelar_anteriores(pago.alumno_email)
         dias     = 365 if "anual" in pago.concepto.lower() else 30

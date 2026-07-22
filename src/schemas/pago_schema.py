@@ -32,3 +32,6 @@ class SuscripcionResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+class BatchVerificarRequest(BaseModel):
+    emails: list[str]

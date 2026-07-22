@@ -24,6 +24,11 @@ def pagos_alumno(email: str, db: Session = Depends(get_db)):
 def verificar_suscripcion(email: str, db: Session = Depends(get_db)):
     return PagoService(db).verificar_suscripcion(email)
 
+from src.schemas.pago_schema import BatchVerificarRequest
+@router.post("/suscripciones/batch-verificar")
+def verificar_suscripciones_batch(req: BatchVerificarRequest, db: Session = Depends(get_db)):
+    return PagoService(db).verificar_suscripciones_batch(req.emails)
+
 @router.post("/webhook")
 async def webhook(request: Request, db: Session = Depends(get_db)):
     data = await request.json()
