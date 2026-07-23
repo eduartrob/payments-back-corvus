@@ -7,9 +7,10 @@ class PagoRepository:
         self.db = db
 
     def crear(self, alumno_email: str, concepto: str,
-              monto: float, metodo: str) -> Pago:
+              monto: float, metodo: str, user_id: str = None) -> Pago:
         pago = Pago(
             alumno_email = alumno_email,
+            user_id      = user_id,
             concepto     = concepto,
             monto        = monto,
             metodo       = metodo,

@@ -12,7 +12,8 @@ router = APIRouter(prefix="/pagos", tags=["Pagos"])
 @router.post("/crear", response_model=PagoResponse)
 def crear_pago(req: CrearPagoRequest, db: Session = Depends(get_db)):
     return PagoService(db).crear_pago(
-        req.alumno_email, req.concepto, req.monto, req.metodo
+        req.alumno_email, req.concepto, req.monto, req.metodo,
+        user_id=req.user_id
     )
 
 @router.get("/alumno/{email}")

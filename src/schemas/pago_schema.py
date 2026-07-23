@@ -4,6 +4,7 @@ from datetime import datetime
 
 class CrearPagoRequest(BaseModel):
     alumno_email: str
+    user_id:      Optional[str] = None   # UUID del usuario para notificaciones
     concepto:     str
     monto:        float
     metodo:       str

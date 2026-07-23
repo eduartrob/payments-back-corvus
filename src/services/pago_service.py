@@ -4,6 +4,7 @@ from fastapi import HTTPException
 
 from src.repositories.pago_repository import PagoRepository, SuscripcionRepository
 from src.services.mercadopago_service import MercadoPagoService
+from src.services import rabbitmq_publisher
 
 METODOS_VALIDOS = ["tarjeta", "transferencia", "efectivo"]
 
@@ -16,12 +17,12 @@ class PagoService:
         self.mp_service    = MercadoPagoService()
 
     def crear_pago(self, alumno_email: str, concepto: str,
-                   monto: float, metodo: str):
+                   monto: float, metodo: str, user_id: str = None):
         if metodo not in METODOS_VALIDOS:
             raise HTTPException(400, f"Método inválido. Usa: {', '.join(METODOS_VALIDOS)}")
 
         # 1. Guardar en BD
-        pago = self.repo.crear(alumno_email, concepto, monto, metodo)
+        pago = self.repo.crear(alumno_email, concepto, monto, metodo, user_id=user_id)
 
         # 2. Crear preferencia en MercadoPago
         try:
@@ -85,6 +86,15 @@ class PagoService:
                 )
                 if nuevo_estado == "aprobado" and pago:
                     self._activar_suscripcion(pago)
+                    # Publicar evento en RabbitMQ para notificar a otros servicios
+                    if pago.user_id:
+                        rabbitmq_publisher.publish_subscription_purchased(
+                            user_id   = pago.user_id,
+                            email     = pago.alumno_email,
+                            plan_name = "Pro Mensual",
+                        )
+                    else:
+                        print(f"⚠️ Pago {pago.id} aprobado sin user_id — notificación Push no enviada")
 
             print(f"✅ Pago {external_ref} → {nuevo_estado}")
 

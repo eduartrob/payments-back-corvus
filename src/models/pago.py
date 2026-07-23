@@ -7,6 +7,7 @@ class Pago(Base):
 
     id               = Column(Integer, primary_key=True, autoincrement=True)
     alumno_email     = Column(String, nullable=False)
+    user_id          = Column(String, nullable=True)   # UUID del usuario (para RabbitMQ)
     concepto         = Column(String, nullable=False)
     monto            = Column(Float,  nullable=False)
     moneda           = Column(String, default="MXN")
