@@ -8,6 +8,13 @@ from src.services import rabbitmq_publisher
 
 METODOS_VALIDOS = ["tarjeta", "transferencia", "efectivo"]
 
+# ─── Catálogo oficial de precios (fuente de verdad en el backend) ───────────────
+# El cliente NO define el monto; solo elige el concepto. El backend impone el precio.
+PLANES_PRECIOS: dict[str, float] = {
+    "Plan Pro mensual": 50.00,
+    "Plan Pro anual":  499.00,
+}
+
 class PagoService:
 
     def __init__(self, db: Session):
@@ -21,14 +28,19 @@ class PagoService:
         if metodo not in METODOS_VALIDOS:
             raise HTTPException(400, f"Método inválido. Usa: {', '.join(METODOS_VALIDOS)}")
 
-        # 1. Guardar en BD
-        pago = self.repo.crear(alumno_email, concepto, monto, metodo, user_id=user_id)
+        # ─── Seguridad: el backend impone el precio oficial, ignora lo que manda el cliente ──
+        if concepto not in PLANES_PRECIOS:
+            raise HTTPException(400, f"Plan desconocido: '{concepto}'. Planes válidos: {list(PLANES_PRECIOS.keys())}")
+        monto_oficial = PLANES_PRECIOS[concepto]
 
-        # 2. Crear preferencia en MercadoPago
+        # 1. Guardar en BD con el precio oficial
+        pago = self.repo.crear(alumno_email, concepto, monto_oficial, metodo, user_id=user_id)
+
+        # 2. Crear preferencia en MercadoPago con el precio oficial
         try:
             preferencia = self.mp_service.crear_preferencia(
                 concepto  = concepto,
-                monto     = monto,
+                monto     = monto_oficial,   # precio oficial del backend, nunca del cliente
                 metodo    = metodo,
                 email     = alumno_email,
                 pago_id   = pago.id,
@@ -38,13 +50,12 @@ class PagoService:
                 error_msg = preferencia.get("message") if preferencia else "Respuesta vacía de MercadoPago"
                 raise ValueError(error_msg)
 
-            codigo = preferencia.get("id") if metodo == "efectivo" else None
             pago   = self.repo.actualizar_preferencia(
                 pago_id         = pago.id,
                 preference_id   = preferencia.get("id"),
-                url_pago        = preferencia.get("init_point"),
-                codigo_efectivo = codigo,
             )
+            # Adjuntamos la URL dinámicamente para que Pydantic lo mande al frontend, pero no se guarda en BD
+            pago.url_pago = preferencia.get("init_point")
         except HTTPException:
             raise
         except ValueError as e:
@@ -82,7 +93,10 @@ class PagoService:
 
             if external_ref:
                 pago = self.repo.actualizar_estado(
-                    int(external_ref), nuevo_estado, str(payment_id)
+                    pago_id       = int(external_ref), 
+                    estado        = nuevo_estado, 
+                    mp_payment_id = str(payment_id),
+                    ticket_data   = mp_pago
                 )
                 if nuevo_estado == "aprobado" and pago:
                     self._activar_suscripcion(pago)
@@ -112,6 +126,10 @@ class PagoService:
 
     def verificar_suscripciones_batch(self, emails: list[str]) -> dict[str, bool]:
         return self.sub_repo.obtener_activas_batch(emails)
+
+    def cancelar_suscripcion(self, email: str):
+        self.sub_repo.cancelar_anteriores(email)
+        return {"mensaje": f"Suscripción cancelada exitosamente para {email}"}
 
     def _activar_suscripcion(self, pago):
         self.sub_repo.cancelar_anteriores(pago.alumno_email)

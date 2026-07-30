@@ -28,24 +28,22 @@ class PagoRepository:
         return self.db.query(Pago).filter(Pago.alumno_email == email).all()
 
     def actualizar_estado(self, pago_id: int, estado: str,
-                          mp_payment_id: str = None) -> Pago:
+                          mp_payment_id: str = None, ticket_data: dict = None) -> Pago:
         pago = self.obtener_por_id(pago_id)
         if pago:
             pago.estado = estado
             if mp_payment_id:
                 pago.mp_payment_id = mp_payment_id
+            if ticket_data:
+                pago.ticket_data = ticket_data
             self.db.commit()
             self.db.refresh(pago)
         return pago
 
-    def actualizar_preferencia(self, pago_id: int, preference_id: str,
-                                url_pago: str, codigo_efectivo: str = None) -> Pago:
+    def actualizar_preferencia(self, pago_id: int, preference_id: str) -> Pago:
         pago = self.obtener_por_id(pago_id)
         if pago:
             pago.mp_preference_id = preference_id
-            pago.url_pago         = url_pago
-            if codigo_efectivo:
-                pago.codigo_efectivo = codigo_efectivo
             self.db.commit()
             self.db.refresh(pago)
         return pago

@@ -1,5 +1,0 @@
-python -m venv venv
-source venv/Scripts/activate
-pip install fastapi uvicorn sqlalchemy psycopg2-binary mercadopago python-dotenv pydantic
-pip install mercadopago
-uvicorn src.main:app --reload --port 8001

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Float, DateTime, Integer
+from sqlalchemy import Column, String, Float, DateTime, Integer, JSON
 from sqlalchemy.sql import func
 from src.config.database import Base
 
@@ -15,8 +15,7 @@ class Pago(Base):
     estado           = Column(String, default="pendiente")
     mp_preference_id = Column(String, nullable=True)
     mp_payment_id    = Column(String, nullable=True)
-    url_pago         = Column(String, nullable=True)
-    codigo_efectivo  = Column(String, nullable=True)
+    ticket_data      = Column(JSON, nullable=True)
     created_at       = Column(DateTime, server_default=func.now())
     updated_at       = Column(DateTime, onupdate=func.now())
 

@@ -4,10 +4,20 @@ from datetime import datetime
 
 from src.config.database import get_db
 from src.schemas.pago_schema import CrearPagoRequest, PagoResponse, SuscripcionResponse
-from src.services.pago_service import PagoService
+from src.services.pago_service import PagoService, PLANES_PRECIOS
 from src.models.pago import Suscripcion
 
 router = APIRouter(prefix="/pagos", tags=["Pagos"])
+
+@router.get("/planes")
+def obtener_planes():
+    """Devuelve el catálogo oficial de planes y precios (fuente de verdad del servidor)."""
+    return {
+        "planes": [
+            {"concepto": concepto, "monto": monto, "moneda": "MXN"}
+            for concepto, monto in PLANES_PRECIOS.items()
+        ]
+    }
 
 @router.post("/crear", response_model=PagoResponse)
 def crear_pago(req: CrearPagoRequest, db: Session = Depends(get_db)):
@@ -24,6 +34,10 @@ def pagos_alumno(email: str, db: Session = Depends(get_db)):
 @router.get("/suscripcion/{email}")
 def verificar_suscripcion(email: str, db: Session = Depends(get_db)):
     return PagoService(db).verificar_suscripcion(email)
+
+@router.post("/suscripcion/cancelar/{email}")
+def cancelar_suscripcion(email: str, db: Session = Depends(get_db)):
+    return PagoService(db).cancelar_suscripcion(email)
 
 from src.schemas.pago_schema import BatchVerificarRequest
 @router.post("/suscripciones/batch-verificar")
